@@ -1,4 +1,4 @@
-// INFRA MEDIK POS — Create User Edge Function
+// DAS POS — Create User Edge Function
 //
 // Required secrets (set via Supabase dashboard → Settings → Edge Functions):
 //   SUPABASE_URL               Injected automatically by Supabase
@@ -7,21 +7,21 @@
 //   SMTP_PORT                  Your SMTP server port (e.g. 465 or 587)
 //   SMTP_USER                  SMTP authentication username
 //   SMTP_PASS                  SMTP authentication password
-//   EMAIL_FROM                 Sender address, e.g. "Infra Medik POS <noreply@yourdomain.com>"
-//   APP_NAME                   Optional display name in emails (default: "Infra Medik POS")
+//   EMAIL_FROM                 Sender address, e.g. "DAS POS <noreply@yourdomain.com>"
+//   APP_NAME                   Optional display name in emails (default: "DAS POS")
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6";
 
 // ── Environment ────────────────────────────────────────────
-const SUPABASE_URL       = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY        = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const SMTP_HOST          = Deno.env.get("SMTP_HOST");
-const SMTP_PORT          = parseInt(Deno.env.get("SMTP_PORT") ?? "465", 10);
-const SMTP_USER          = Deno.env.get("SMTP_USER");
-const SMTP_PASS          = Deno.env.get("SMTP_PASS");
-const EMAIL_FROM         = Deno.env.get("EMAIL_FROM") ?? "noreply@inframedik.com";
-const APP_NAME           = Deno.env.get("APP_NAME")  ?? "Infra Medik POS";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SMTP_HOST = Deno.env.get("SMTP_HOST");
+const SMTP_PORT = parseInt(Deno.env.get("SMTP_PORT") ?? "465", 10);
+const SMTP_USER = Deno.env.get("SMTP_USER");
+const SMTP_PASS = Deno.env.get("SMTP_PASS");
+const EMAIL_FROM = Deno.env.get("EMAIL_FROM") ?? "noreply@inframedik.com";
+const APP_NAME = Deno.env.get("APP_NAME") ?? "DAS POS";
 
 // ── Allowed CORS origins ───────────────────────────────────
 const ALLOWED_ORIGINS = new Set([
@@ -54,8 +54,7 @@ function corsHeaders(requestOrigin: string | null): Record<string, string> {
 
 // ── Helpers ────────────────────────────────────────────────
 function generateTempPassword(): string {
-  const charset =
-    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#";
+  const charset = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#";
   const bytes = crypto.getRandomValues(new Uint8Array(14));
   return Array.from(bytes)
     .map((b) => charset[b % charset.length])
@@ -234,20 +233,20 @@ Deno.serve(async (req: Request) => {
       });
 
     if (createErr) {
-      return new Response(
-        JSON.stringify({ error: createErr.message }),
-        { status: 422, headers },
-      );
+      return new Response(JSON.stringify({ error: createErr.message }), {
+        status: 422,
+        headers,
+      });
     }
 
     const userId = authData.user!.id;
 
     // ── 5. Setup profile via RPC ─────────────────────────
     const { error: rpcErr } = await callerClient.rpc("admin_setup_new_user", {
-      p_user_id:   userId,
+      p_user_id: userId,
       p_full_name: full_name,
-      p_email:     email,
-      p_role:      role,
+      p_email: email,
+      p_role: role,
       p_branch_id: branch_id,
     });
 
@@ -255,10 +254,10 @@ Deno.serve(async (req: Request) => {
       // Rollback: remove the auth user to keep the DB consistent
       await adminClient.auth.admin.deleteUser(userId);
       console.error("[create-user] RPC error:", rpcErr.message);
-      return new Response(
-        JSON.stringify({ error: rpcErr.message }),
-        { status: 500, headers },
-      );
+      return new Response(JSON.stringify({ error: rpcErr.message }), {
+        status: 500,
+        headers,
+      });
     }
 
     // ── 6. Send welcome email (non-blocking on failure) ──

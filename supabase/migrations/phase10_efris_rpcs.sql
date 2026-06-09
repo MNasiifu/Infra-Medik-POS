@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Phase 10: EFRIS Helper RPCs
+-- DAS POS — Phase 10: EFRIS Helper RPCs
 -- Run in Supabase SQL Editor
 -- ============================================================
 

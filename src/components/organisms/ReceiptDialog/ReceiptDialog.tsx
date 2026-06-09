@@ -97,7 +97,7 @@ export function ReceiptDialog({
             fontFamily="inherit"
             mb={0.5}
           >
-            {branchDetails?.name ?? "INFRA MEDIK"}
+            {branchDetails?.name ?? "DAS"}
           </Typography>
           <Typography
             align="center"
@@ -286,7 +286,7 @@ export function ReceiptDialog({
             fontFamily="inherit"
             color="text.secondary"
           >
-            Thank you for shopping at {branchDetails?.name ?? "INFRA MEDIK"}!
+            Thank you for shopping at {branchDetails?.name ?? "DAS"}!
           </Typography>
         </Box>
       </DialogContent>

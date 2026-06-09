@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 009: VAT Configuration
+-- DAS POS — Migration 009: VAT Configuration
 -- Run after 008
 -- ============================================================
 

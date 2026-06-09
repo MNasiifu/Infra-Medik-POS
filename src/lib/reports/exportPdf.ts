@@ -63,7 +63,7 @@ const A4_STYLES = `
 const SHOP_HEADER = `
   <div class="shop-header">
     <div>
-      <div class="shop-name">INFRA MEDIK</div>
+      <div class="shop-name">DAS</div>
       <div class="meta">Freedom City Mall, Namasuba, Entebbe Road, Kampala, Uganda</div>
       <div class="meta">Tel: +256 700 000 000 &nbsp;|&nbsp; TIN: 10756690689</div>
     </div>
@@ -124,7 +124,7 @@ export function printReport(opts: {
 <html>
 <head>
 <meta charset="UTF-8">
-<title>${opts.title} — INFRA MEDIK</title>
+<title>${opts.title} — DAS</title>
 <style>${A4_STYLES}</style>
 </head>
 <body>
@@ -138,7 +138,7 @@ ${summaryHtml}
   <tbody>${trs}</tbody>
 </table>
 <div class="footer">
-  Generated ${new Date().toLocaleString("en-UG")} &nbsp;·&nbsp; INFRA MEDIK POS &nbsp;·&nbsp; Confidential
+  Generated ${new Date().toLocaleString("en-UG")} &nbsp;·&nbsp; DAS POS &nbsp;·&nbsp; Confidential
 </div>
 </body>
 </html>`;

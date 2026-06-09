@@ -1,4 +1,4 @@
-// INFRA MEDIK POS — EFRIS e-Invoice submission (T109)
+// DAS POS — EFRIS e-Invoice submission (T109)
 // Deploy via Supabase dashboard → Edge Functions → efris-submit
 //
 // Required secrets (set via dashboard → Settings → Edge Functions):
@@ -236,8 +236,8 @@ function buildT109Content(sale: SaleRow): object {
     sellerDetails: {
       tin: TIN,
       ninBrn: "",
-      legalName: "INFRA MEDIK",
-      businessName: "INFRA MEDIK",
+      legalName: "DAS",
+      businessName: "DAS",
       address: "Freedom City Mall, Namasuba, Entebbe Road, Kampala, Uganda",
       mobilePhone: "+256 700 000 000",
       linePhone: "",

@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 011: EFRIS Submissions & Audit Log
+-- DAS POS — Migration 011: EFRIS Submissions & Audit Log
 -- Run after 010
 -- ============================================================
 

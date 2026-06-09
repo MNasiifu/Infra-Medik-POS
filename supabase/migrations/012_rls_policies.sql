@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 012: Row Level Security Policies
+-- DAS POS — Migration 012: Row Level Security Policies
 -- Run after 011
 -- ============================================================
 -- Pattern:

@@ -1,15 +1,15 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 015: Seed Data
+-- DAS POS — Migration 015: Seed Data
 -- Run after 014
 -- Inserts: default branch, VAT rate, UGX denominations,
 --          product categories, common countries
 -- ============================================================
 
--- ─── Default Branch (INFRA MEDIK — Freedom City Mall) ──────────
+-- ─── Default Branch (DAS — Freedom City Mall) ──────────
 insert into branches (id, name, address, phone, email, is_active)
 values (
   '00000000-0000-0000-0000-000000000001',
-  'INFRA MEDIK — Freedom City Mall',
+  'DAS — Freedom City Mall',
   'Freedom City Mall, Namasuba, Entebbe Road, Kampala, Uganda',
   '0773456908',
   'info@inframedikafrika.com',

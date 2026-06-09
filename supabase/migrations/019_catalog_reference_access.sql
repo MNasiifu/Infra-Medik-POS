@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 019: Catalog reference access
+-- DAS POS — Migration 019: Catalog reference access
 -- • Add is_active to countries (soft-delete parity)
 -- • RLS: all roles read; admin/manager/teller insert & update;
 --   tellers cannot deactivate (is_active must stay true on update);

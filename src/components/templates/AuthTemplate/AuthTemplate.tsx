@@ -136,7 +136,7 @@ export function AuthTemplate({ children }: Props) {
                 zIndex: 1,
               }}
             >
-              Freedom City Mall · Namasuba · Entebbe Rd · Kampala, Uganda
+             Nakasero · Kampala, Uganda
             </Box>
           </Grid>
         )}

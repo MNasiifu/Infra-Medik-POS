@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 003: User Profiles
+-- DAS POS — Migration 003: User Profiles
 -- Run after 002
 -- ============================================================
 

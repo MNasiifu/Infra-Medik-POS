@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 010: Daily Reconciliation
+-- DAS POS — Migration 010: Daily Reconciliation
 -- Run after 009
 -- ============================================================
 

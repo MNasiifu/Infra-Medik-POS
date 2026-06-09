@@ -70,9 +70,8 @@ export function buildReceipt({
   efrisQrData?: string | null;
   amountTendered: number;
 }): ReceiptData {
-
   return {
-    shopName: "INFRA MEDIK",
+    shopName: "DAS",
     shopAddress: "Freedom City Mall, Namasuba, Entebbe Road\nKampala, Uganda",
     shopPhone: "+256 700 000 000",
     tin: "10756690689",

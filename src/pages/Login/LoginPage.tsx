@@ -1,59 +1,69 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  Box, Button, Typography, InputAdornment,
-  IconButton, Alert, CircularProgress, Divider,
-} from '@mui/material'
-import EmailIcon          from '@mui/icons-material/Email'
-import LockIcon           from '@mui/icons-material/Lock'
-import VisibilityIcon     from '@mui/icons-material/Visibility'
-import VisibilityOffIcon  from '@mui/icons-material/VisibilityOff'
-import { useForm }        from 'react-hook-form'
-import { zodResolver }    from '@hookform/resolvers/zod'
-import { z }              from 'zod'
-import { AuthTemplate }   from '@/components/templates/AuthTemplate/AuthTemplate'
-import { FormTextField }  from '@/components/molecules/FormField/FormField'
-import { useAuth }        from '@/hooks/auth/useAuth'
+  Box,
+  Button,
+  Typography,
+  InputAdornment,
+  IconButton,
+  Alert,
+  CircularProgress,
+  Divider,
+} from "@mui/material";
+import EmailIcon from "@mui/icons-material/Email";
+import LockIcon from "@mui/icons-material/Lock";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { AuthTemplate } from "@/components/templates/AuthTemplate/AuthTemplate";
+import { FormTextField } from "@/components/molecules/FormField/FormField";
+import { useAuth } from "@/hooks/auth/useAuth";
 
 const schema = z.object({
-  email:    z.string().email('Enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-})
+  email: z.string().email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
 
-type FormValues = z.infer<typeof schema>
+type FormValues = z.infer<typeof schema>;
 
 export function LoginPage() {
-  const navigate  = useNavigate()
-  const { signIn } = useAuth()
-  const [showPassword, setShowPassword] = useState(false)
-  const [serverError, setServerError]   = useState<string | null>(null)
+  const navigate = useNavigate();
+  const { signIn } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const { control, handleSubmit, formState: { isSubmitting } } = useForm<FormValues>({
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '', password: '' },
-  })
+    defaultValues: { email: "", password: "" },
+  });
 
   const onSubmit = async (values: FormValues) => {
-    setServerError(null)
+    setServerError(null);
     try {
-      const profile = await signIn(values.email, values.password)
+      const profile = await signIn(values.email, values.password);
       if (profile?.must_change_password) {
-        navigate('/change-password', { replace: true })
+        navigate("/change-password", { replace: true });
       } else {
-        navigate('/dashboard', { replace: true })
+        navigate("/dashboard", { replace: true });
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign in failed'
+      const msg = err instanceof Error ? err.message : "Sign in failed";
       // User-friendly Supabase error messages
-      if (msg.includes('Invalid login credentials')) {
-        setServerError('Incorrect email or password. Please try again.')
-      } else if (msg.includes('Email not confirmed')) {
-        setServerError('Account not verified. Contact your administrator.')
+      if (msg.includes("Invalid login credentials")) {
+        setServerError("Incorrect email or password. Please try again.");
+      } else if (msg.includes("Email not confirmed")) {
+        setServerError("Account not verified. Contact your administrator.");
       } else {
-        setServerError(msg)
+        setServerError(msg);
       }
     }
-  }
+  };
 
   return (
     <AuthTemplate>
@@ -63,7 +73,7 @@ export function LoginPage() {
           Sign in
         </Typography>
         <Typography variant="body2" color="text.secondary" mb={4}>
-          Enter your credentials to access INFRA MEDIK POS
+          Enter your credentials to access DAS POS
         </Typography>
 
         {serverError && (
@@ -100,7 +110,7 @@ export function LoginPage() {
             name="password"
             control={control}
             label="Password"
-            type={showPassword ? 'text' : 'password'}
+            type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             disabled={isSubmitting}
             InputProps={{
@@ -117,7 +127,11 @@ export function LoginPage() {
                     edge="end"
                     tabIndex={-1}
                   >
-                    {showPassword ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+                    {showPassword ? (
+                      <VisibilityOffIcon fontSize="small" />
+                    ) : (
+                      <VisibilityIcon fontSize="small" />
+                    )}
                   </IconButton>
                 </InputAdornment>
               ),
@@ -132,19 +146,25 @@ export function LoginPage() {
             disabled={isSubmitting}
             sx={{ mt: 1, height: 48 }}
           >
-            {isSubmitting
-              ? <CircularProgress size={22} color="inherit" />
-              : 'Sign in'
-            }
+            {isSubmitting ? (
+              <CircularProgress size={22} color="inherit" />
+            ) : (
+              "Sign in"
+            )}
           </Button>
         </Box>
 
         <Divider sx={{ my: 3 }} />
 
-        <Typography variant="caption" color="text.secondary" display="block" textAlign="center">
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          display="block"
+          textAlign="center"
+        >
           Accounts are created by your administrator.
         </Typography>
       </Box>
     </AuthTemplate>
-  )
+  );
 }

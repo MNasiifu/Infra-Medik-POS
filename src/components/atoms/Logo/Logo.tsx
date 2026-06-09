@@ -21,7 +21,7 @@ export function Logo({
   size = "md",
   variant = "default",
   height,
-  showText = true
+  showText = true,
 }: LogoProps) {
   const s = sizes[size];
   const textColor = variant === "white" ? "#ffffff" : "text.primary";
@@ -44,9 +44,9 @@ export function Logo({
         <Box
           component="img"
           src={collapsed ? FaviconImage : logoSrc}
-          alt="INFRA MEDIK"
+          alt="DAS"
           sx={{
-            height: height ?? {xs: 50, sm: 100, md: 100},
+            height: height ?? { xs: 50, sm: 100, md: 100 },
             width: "auto",
             objectFit: "contain",
             flexShrink: 0,
@@ -67,7 +67,7 @@ export function Logo({
             lineHeight={1.1}
             noWrap
           >
-            INFRA MEDIK
+            DAS
           </Typography>
           <Typography
             variant="caption"

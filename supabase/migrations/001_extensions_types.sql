@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 001: Extensions & Enum Types
+-- DAS POS — Migration 001: Extensions & Enum Types
 -- Run this first in Supabase SQL Editor
 -- ============================================================
 

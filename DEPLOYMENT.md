@@ -1,4 +1,4 @@
-# INFRA MEDIK POS — Deployment Guide
+# DAS POS — Deployment Guide
 
 TIN: **10756690689** | Stack: Vite + React 19 + Supabase + MUI v6
 

@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 018: Profile soft delete
+-- DAS POS — Migration 018: Profile soft delete
 -- Run after 017
 -- ============================================================
 

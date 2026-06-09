@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 013: RPC Functions
+-- DAS POS — Migration 013: RPC Functions
 -- Run after 012
 -- All functions use SECURITY DEFINER to bypass RLS where needed
 -- for atomic operations, then enforce their own permission checks.

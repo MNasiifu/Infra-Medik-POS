@@ -1,4 +1,4 @@
-// INFRA MEDIK POS — Delete User Edge Function (soft delete)
+// DAS POS — Delete User Edge Function (soft delete)
 //
 // Soft-deletes auth user + sets profiles.deleted_at via admin_soft_delete_user RPC.
 // Requires admin caller JWT. Blocks self-deletion.

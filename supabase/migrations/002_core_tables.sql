@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 002: Core Reference Tables
+-- DAS POS — Migration 002: Core Reference Tables
 -- Run after 001
 -- ============================================================
 

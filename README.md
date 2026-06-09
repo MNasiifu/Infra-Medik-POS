@@ -1,6 +1,6 @@
-# INFRA MEDIK POS
+# DAS POS
 
-Point-of-sale system for **INFRA MEDIK Drug Shop**, Kampala Uganda.  
+Point-of-sale system for **DAS Drug Shop**, Kampala Uganda.  
 Handles sales, inventory, returns, reconciliation, VAT reporting, and URA EFRIS e-invoicing.
 
 **TIN:** 10756690689 | **VAT rate:** 18% (inclusive pricing throughout)

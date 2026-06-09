@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 017: Add stock_in_date
+-- DAS POS — Migration 017: Add stock_in_date
 -- Tracks when stock physically arrived, separate from received_at
 -- ============================================================
 

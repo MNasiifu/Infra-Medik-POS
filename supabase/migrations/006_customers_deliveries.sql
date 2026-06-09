@@ -1,5 +1,5 @@
 -- ============================================================
--- INFRA MEDIK POS — Migration 006: Customers & Delivery Orders
+-- DAS POS — Migration 006: Customers & Delivery Orders
 -- Run after 005
 -- ============================================================
 
@@ -19,7 +19,7 @@ create table customers (
 );
 
 -- ─── Delivery Orders ─────────────────────────────────────────
--- Tracks phone/WhatsApp orders that INFRA MEDIK delivers
+-- Tracks phone/WhatsApp orders that DAS delivers
 create table delivery_orders (
   id               uuid primary key default uuid_generate_v4(),
   branch_id        uuid not null references branches(id) on delete restrict,
