@@ -1,6 +1,8 @@
 // Generates an A4 HTML report and opens it in a new tab for browser PDF printing.
 // Same technique as the thermal receipt — no extra dependencies.
 
+export type PdfOrientation = "portrait" | "landscape";
+
 const A4_STYLES = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -54,11 +56,17 @@ const A4_STYLES = `
   .badge-green  { background: #e8f5e9; color: #2e7d32; }
   .footer { margin-top: 28px; font-size: 9px; color: #888; text-align: center; }
   @media print {
-    @page { size: A4; margin: 15mm 20mm; }
     body { padding: 0; }
     .no-print { display: none !important; }
   }
 `;
+
+// Page rule is emitted separately so callers can switch to landscape for
+// wide tables without duplicating the whole stylesheet.
+const PAGE_RULES: Record<PdfOrientation, string> = {
+  portrait:  '@media print { @page { size: A4 portrait;  margin: 15mm 20mm; } }',
+  landscape: '@media print { @page { size: A4 landscape; margin: 12mm 14mm; } }',
+};
 
 const SHOP_HEADER = `
   <div class="shop-header">
@@ -84,6 +92,8 @@ export function printReport(opts: {
   summary?: Array<{ label: string; value: string }>;
   columns: PdfColumn[];
   rows: Record<string, unknown>[];
+  /** Landscape fits wide tables (roughly 7+ columns). Defaults to portrait. */
+  orientation?: PdfOrientation;
 }): void {
   const metaHtml = opts.meta
     ? Object.entries(opts.meta)
@@ -125,7 +135,7 @@ export function printReport(opts: {
 <head>
 <meta charset="UTF-8">
 <title>${opts.title} — INFRA MEDIK</title>
-<style>${A4_STYLES}</style>
+<style>${A4_STYLES}${PAGE_RULES[opts.orientation ?? "portrait"]}</style>
 </head>
 <body>
 ${SHOP_HEADER}

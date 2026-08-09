@@ -6,4 +6,6 @@
  */
 export const STORAGE_KEYS = {
   BRANCH: 'infra-medik-branch',
+  /** Column ids the user last ticked in the product export dialog. */
+  PRODUCT_EXPORT_COLUMNS: 'infra-medik-product-export-columns',
 } as const

@@ -34,6 +34,7 @@ export interface ProductFilters {
   search?:       string
   categoryId?:   string
   manufacturerId?: string
+  supplierId?:   string
   dosageForm?:   string
   isVatExempt?:  boolean
   showInactive?: boolean
@@ -52,6 +53,7 @@ export const productService = {
     if (filters.showInactive === false) query = query.eq('is_active', true)
     if (filters.categoryId)    query = query.eq('category_id', filters.categoryId)
     if (filters.manufacturerId) query = query.eq('manufacturer_id', filters.manufacturerId)
+    if (filters.supplierId)    query = query.eq('supplier_id', filters.supplierId)
     if (filters.dosageForm)    query = query.eq('dosage_form', filters.dosageForm)
     if (filters.isVatExempt !== undefined) query = query.eq('is_vat_exempt', filters.isVatExempt)
 

@@ -4,12 +4,18 @@ import { notify } from '@/store/notificationStore'
 
 export const PRODUCTS_KEY = 'products'
 
+/**
+ * Shared query options so imperative reads (e.g. exporting the full catalogue
+ * via `queryClient.fetchQuery`) hit the exact same cache entry as the hook.
+ */
+export const productsQueryOptions = (filters: ProductFilters = {}) => ({
+  queryKey: [PRODUCTS_KEY, filters],
+  queryFn:  () => productService.getAll(filters),
+  staleTime: 1000 * 60 * 2,
+})
+
 export function useProducts(filters: ProductFilters = {}) {
-  return useQuery({
-    queryKey: [PRODUCTS_KEY, filters],
-    queryFn:  () => productService.getAll(filters),
-    staleTime: 1000 * 60 * 2,
-  })
+  return useQuery(productsQueryOptions(filters))
 }
 
 export function useProduct(id: string | undefined) {
