@@ -101,10 +101,9 @@ export function AuthTemplate({ children }: Props) {
                 {/* Feature highlights */}
                 <Box>
                   {[
-                    "✓ Uganda VAT & EFRIS compliant",
+                    "✓ Uganda VAT compliant",
                     "✓ FEFO batch-tracked inventory",
-                    "✓ Real-time analytics dashboard",
-                    "✓ Works offline automatically",
+                    "✓ Real-time analytics dashboard"
                   ].map((feature) => (
                     <Box
                       key={feature}

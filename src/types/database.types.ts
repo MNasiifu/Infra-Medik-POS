@@ -31,7 +31,7 @@ export type DosageForm =
   | "powder"
   | "make-up brush"
   | "make-up sponge"
-  | "Pre-lubricated latex condom"
+  | "pre-lubricated latex condom"
   | "inhaler"
   | "patch"
   | "suppository"

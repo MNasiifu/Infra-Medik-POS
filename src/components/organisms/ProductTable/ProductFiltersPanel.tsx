@@ -7,9 +7,9 @@ import {
   Typography,
 } from '@mui/material'
 import ClearIcon from '@mui/icons-material/Clear'
-import { FilterSelect } from '@/components/molecules/FilterSelect/FilterSelect'
-import { DosageFormSelect } from '@/components/molecules/DosageFormSelect/DosageFormSelect'
+import { MultiSelectFilter } from '@/components/molecules/MultiSelectFilter/MultiSelectFilter'
 import { ResponsiveStack } from '@/components/molecules/ResponsiveStack'
+import { DOSAGE_FORM_OPTIONS } from '@/constants/dosageForms'
 import type { UseProductFilterOptionsResult } from '@/hooks/products/useProductFilterOptions'
 import type { UseProductFiltersResult } from '@/hooks/products/useProductFilters'
 
@@ -22,7 +22,11 @@ interface ProductFiltersPanelProps {
   options: UseProductFilterOptionsResult
 }
 
-/** Collapsible filter row for the product list. Purely presentational. */
+/**
+ * Collapsible filter row for the product list. Every facet accepts multiple
+ * values; selections within a facet widen the result set, across facets they
+ * narrow it. Purely presentational.
+ */
 export function ProductFiltersPanel({
   open,
   filters,
@@ -42,35 +46,39 @@ export function ProductFiltersPanel({
         bgcolor="background.paper"
       >
         <ResponsiveStack spacing={1.5} flexWrap="wrap" useFlexGap>
-          <FilterSelect
-            label="Category"
-            allLabel="All categories"
-            value={filters.categoryId}
-            onChange={(v) => setFilter('categoryId', v)}
+          <MultiSelectFilter
+            label="Categories"
+            placeholder="All categories"
+            value={filters.categoryIds}
+            onChange={(ids) => setFilter('categoryIds', ids)}
             options={options.categories}
+            loading={options.isLoading}
           />
 
-          <FilterSelect
-            label="Manufacturer"
-            allLabel="All manufacturers"
-            value={filters.manufacturerId}
-            onChange={(v) => setFilter('manufacturerId', v)}
+          <MultiSelectFilter
+            label="Manufacturers"
+            placeholder="All manufacturers"
+            value={filters.manufacturerIds}
+            onChange={(ids) => setFilter('manufacturerIds', ids)}
             options={options.manufacturers}
-            minWidth={190}
+            loading={options.isLoading}
           />
 
-          <FilterSelect
-            label="Supplier"
-            allLabel="All suppliers"
-            value={filters.supplierId}
-            onChange={(v) => setFilter('supplierId', v)}
+          <MultiSelectFilter
+            label="Suppliers"
+            placeholder="All suppliers"
+            value={filters.supplierIds}
+            onChange={(ids) => setFilter('supplierIds', ids)}
             options={options.suppliers}
-            minWidth={190}
+            loading={options.isLoading}
           />
 
-          <DosageFormSelect
-            value={filters.dosageForm}
-            onChange={(v) => setFilter('dosageForm', v)}
+          <MultiSelectFilter
+            label="Dosage forms"
+            placeholder="All forms"
+            value={filters.dosageForms}
+            onChange={(ids) => setFilter('dosageForms', ids)}
+            options={DOSAGE_FORM_OPTIONS}
           />
 
           <FormControlLabel

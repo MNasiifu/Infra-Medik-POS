@@ -30,48 +30,53 @@ const PRODUCT_SELECT = `
   product_barcodes(id, barcode, is_generated)
 ` as const
 
+/**
+ * Catalogue filters. The array facets are OR-ed internally and AND-ed with each
+ * other — e.g. `{ categoryIds: [a, b], dosageForms: ['tablet'] }` means
+ * "(category a or b) and a tablet". An empty or omitted array means "no filter".
+ */
 export interface ProductFilters {
-  search?:       string
-  categoryId?:   string
-  manufacturerId?: string
-  supplierId?:   string
-  dosageForm?:   string
-  isVatExempt?:  boolean
-  showInactive?: boolean
+  search?:         string
+  categoryIds?:    string[]
+  manufacturerIds?: string[]
+  supplierIds?:    string[]
+  dosageForms?:    string[]
+  isVatExempt?:    boolean
+  /** Omitted means "no status filter" — inactive products are included. */
+  showInactive?:   boolean
+}
+
+/** Drops empty arrays so the RPC treats the facet as unfiltered. */
+function facet(ids: string[] | undefined): string[] | null {
+  return ids && ids.length > 0 ? ids : null
 }
 
 // ─── Product CRUD ─────────────────────────────────────────────
 export const productService = {
 
+  /**
+   * Searches and filters the catalogue in Postgres via `search_products_catalog`
+   * (migration 020). The RPC returns the same nested shape `PRODUCT_SELECT`
+   * produced, so callers are unaffected by where the filtering happens.
+   */
   async getAll(filters: ProductFilters = {}): Promise<ProductWithDetails[]> {
-    let query = db
-      .from('products')
-      .select(PRODUCT_SELECT)
-      .is('deleted_at', null)
-      .order('name')
-
-    if (filters.showInactive === false) query = query.eq('is_active', true)
-    if (filters.categoryId)    query = query.eq('category_id', filters.categoryId)
-    if (filters.manufacturerId) query = query.eq('manufacturer_id', filters.manufacturerId)
-    if (filters.supplierId)    query = query.eq('supplier_id', filters.supplierId)
-    if (filters.dosageForm)    query = query.eq('dosage_form', filters.dosageForm)
-    if (filters.isVatExempt !== undefined) query = query.eq('is_vat_exempt', filters.isVatExempt)
-
-    // Client-side fuzzy filter when search is provided (for quick filtering; RPC handles POS search)
-    const { data, error } = await query
+    const { data, error } = await db.rpc('search_products_catalog', {
+      p_filters: {
+        search:           filters.search?.trim() || null,
+        category_ids:     facet(filters.categoryIds),
+        manufacturer_ids: facet(filters.manufacturerIds),
+        supplier_ids:     facet(filters.supplierIds),
+        dosage_forms:     facet(filters.dosageForms),
+        is_vat_exempt:    filters.isVatExempt ?? null,
+        // Defaulting to true keeps the historical contract for callers that pass
+        // no filters at all (purchase orders, stock receiving, adjustments):
+        // omitting the flag has always meant "don't filter on status".
+        show_inactive:    filters.showInactive ?? true,
+      },
+    })
     if (error) throw error
 
-    if (filters.search) {
-      const q = filters.search.toLowerCase()
-      return (data as ProductWithDetails[]).filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          (p.generic_name ?? '').toLowerCase().includes(q) ||
-          p.product_barcodes.some((b) => b.barcode.includes(q))
-      )
-    }
-
-    return data as ProductWithDetails[]
+    return (data ?? []) as ProductWithDetails[]
   },
 
   async getById(id: string): Promise<ProductWithDetails> {

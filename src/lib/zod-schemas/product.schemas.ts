@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const DOSAGE_FORMS = [
   'tablet', 'capsule', 'syrup', 'dental foam', 'suspension', 'cream',
   'ointment', 'gel', 'lip balm', 'topical oil', 'body butter', 'herbal tea', 'soap bar', 'shampoo', 'topical liquid', 'topical cream', 'topical balm',
-  'injection', 'drops', 'powder', 'make-up brush', 'make-up sponge', 'Pre-lubricated latex condom',
+  'injection', 'drops', 'powder', 'make-up brush', 'make-up sponge', 'pre-lubricated latex condom',
   'inhaler', 'patch', 'suppository', 'liquid topical facial toner', 'liquid exfoliating mask', 'other',
 ] as const
 

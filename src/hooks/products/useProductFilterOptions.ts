@@ -34,9 +34,10 @@ export function useProductFilterOptions(): UseProductFilterOptionsResult {
   const { data: manufacturers = [], isLoading: loadingManufacturers } = useManufacturers()
   const { data: suppliers = [],     isLoading: loadingSuppliers }     = useSuppliers()
 
-  const nameOf = useCallback(
-    (list: readonly FilterOption[], id: string) =>
-      list.find((item) => item.id === id)?.name ?? id,
+  /** Resolves selected ids to names, falling back to the raw id if unknown. */
+  const namesOf = useCallback(
+    (list: readonly FilterOption[], ids: readonly string[]) =>
+      ids.map((id) => list.find((item) => item.id === id)?.name ?? id).join(', '),
     [],
   )
 
@@ -44,16 +45,23 @@ export function useProductFilterOptions(): UseProductFilterOptionsResult {
     (filters: ProductFilterState): Record<string, string> => {
       const summary: Record<string, string> = {}
 
-      if (filters.search)         summary['Search']       = filters.search
-      if (filters.categoryId)     summary['Category']     = nameOf(categories, filters.categoryId)
-      if (filters.manufacturerId) summary['Manufacturer'] = nameOf(manufacturers, filters.manufacturerId)
-      if (filters.supplierId)     summary['Supplier']     = nameOf(suppliers, filters.supplierId)
-      if (filters.dosageForm)     summary['Dosage form']  = dosageLabel(filters.dosageForm as DosageForm)
+      if (filters.search) summary['Search'] = filters.search
+
+      if (filters.categoryIds.length)
+        summary['Categories'] = namesOf(categories, filters.categoryIds)
+      if (filters.manufacturerIds.length)
+        summary['Manufacturers'] = namesOf(manufacturers, filters.manufacturerIds)
+      if (filters.supplierIds.length)
+        summary['Suppliers'] = namesOf(suppliers, filters.supplierIds)
+      if (filters.dosageForms.length)
+        summary['Dosage forms'] = filters.dosageForms
+          .map((form) => dosageLabel(form as DosageForm))
+          .join(', ')
 
       summary['Status'] = filters.showInactive ? 'Active and inactive' : 'Active only'
       return summary
     },
-    [categories, manufacturers, suppliers, nameOf],
+    [categories, manufacturers, suppliers, namesOf],
   )
 
   return useMemo(

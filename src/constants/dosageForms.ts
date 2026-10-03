@@ -48,7 +48,7 @@ export const DOSAGE_COLORS: Record<DosageForm, string> = {
   'make-up sponge':                '#E91E63', // pink
 
   // --- Specialty ---
-  'Pre-lubricated latex condom':   '#455A64', // steel grey
+  'pre-lubricated latex condom':   '#455A64', // steel grey
 
   // --- Fallback ---
   other:                           '#546E7A', // blue grey
@@ -97,9 +97,28 @@ export const DOSAGE_FORM_GROUPS = [
   { label: 'Dental / Oral care', forms: ['dental foam'] },
   { label: 'Cleansing / Hair',   forms: ['soap bar', 'shampoo'] },
   { label: 'Beauty / Cosmetics', forms: ['make-up brush', 'make-up sponge'] },
-  { label: 'Specialty',          forms: ['Pre-lubricated latex condom'] },
+  { label: 'Specialty',          forms: ['pre-lubricated latex condom'] },
   { label: 'Other',              forms: ['other'] },
 ] as const satisfies readonly DosageFormGroup[]
+
+/**
+ * Flattened, grouped, colour-tagged options for the multi-select filter.
+ * The id is the raw enum value — exactly what the catalogue RPC compares
+ * against — while the name is the display form.
+ */
+export const DOSAGE_FORM_OPTIONS: {
+  id: DosageForm
+  name: string
+  group: string
+  color: string
+}[] = DOSAGE_FORM_GROUPS.flatMap((group) =>
+  group.forms.map((form) => ({
+    id:    form,
+    name:  dosageLabel(form),
+    group: group.label,
+    color: dosageColor(form),
+  })),
+)
 
 /**
  * Compile-time completeness guard: add a value to the `DosageForm` union

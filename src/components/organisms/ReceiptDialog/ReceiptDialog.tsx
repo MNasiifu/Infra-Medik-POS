@@ -1,32 +1,35 @@
 import {
   Box,
-  Button,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
   Typography,
-} from "@mui/material";
-import PrintIcon from "@mui/icons-material/Print";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+} from '@mui/material'
+import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 
-import { formatUGX } from "@/lib/formatters";
-import { receiptToHtml } from "@/lib/receipt";
-import { printReceiptHtml } from "@/lib/thermal-print";
-import { notify } from "@/store/notificationStore";
-import type { ReceiptData } from "@/lib/receipt";
-import { Branch } from "@/types/database.types";
-import logo from "@/assets/images/logo.png";
+import { PrintStatusIndicator }  from '@/components/molecules/PrintStatusIndicator/PrintStatusIndicator'
+import { useReceiptPrinting }    from '@/hooks/pos/useReceiptPrinting'
+import { ReceiptDialogActions }  from './ReceiptDialogActions'
+import { ReceiptPreview }        from './ReceiptPreview'
+import type { ReceiptData }      from '@/lib/receipt'
+import type { Branch }           from '@/types/database.types'
 
 interface Props {
-  open: boolean;
-  branchDetails: Branch | null;
-  receipt: ReceiptData | null;
-  onClose: () => void;
-  onNewSale: () => void;
+  open: boolean
+  branchDetails: Branch | null
+  receipt: ReceiptData | null
+  onClose: () => void
+  onNewSale: () => void
 }
 
+/**
+ * Sale-complete confirmation. Printing starts on its own as soon as the dialog
+ * opens whenever a silent printer bridge is available; the footer keeps a
+ * manual print control for the cases automation cannot cover.
+ *
+ * The dialog stays open after printing so the teller can read the change amount
+ * back to the customer — it is dismissed explicitly via New sale.
+ */
 export function ReceiptDialog({
   open,
   branchDetails,
@@ -34,15 +37,13 @@ export function ReceiptDialog({
   onClose,
   onNewSale,
 }: Props) {
-  if (!receipt) return null;
+  // Called before the early return — the hook tolerates a null receipt.
+  const { status, transport, canPrintSilently, print } = useReceiptPrinting({
+    open,
+    receipt,
+  })
 
-  const handlePrint = async () => {
-    try {
-      await printReceiptHtml(receiptToHtml(receipt));
-    } catch (e) {
-      notify.error("Print failed — please try again");
-    }
-  };
+  if (!receipt) return null
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
@@ -53,257 +54,21 @@ export function ReceiptDialog({
             Sale Complete
           </Typography>
         </Box>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          display="block"
-          mt={0.5}
-        >
+        <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
           {receipt.saleNumber} · {receipt.dateTime}
         </Typography>
       </DialogTitle>
 
       <DialogContent sx={{ pt: 1 }}>
-        {/* Inline receipt preview */}
-        <Box
-          sx={{
-            fontFamily: "'Courier New', monospace",
-            fontSize: "11px",
-            bgcolor: "#fff",
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: 1,
-            p: 1.5,
-            mt: 1,
-          }}
-        >
-          {/* Logo */}
-          <Box display="flex" justifyContent="center" mb={1}>
-            <img
-              src={logo}
-              alt="Company Logo"
-              style={{
-                height: "70px",
-                maxWidth: "100%",
-                objectFit: "contain",
-              }}
-            />
-          </Box>
-
-          <Typography
-            align="center"
-            fontWeight={700}
-            fontSize="13px"
-            fontFamily="inherit"
-            mb={0.5}
-          >
-            {branchDetails?.name ?? "INFRA MEDIK"}
-          </Typography>
-          <Typography
-            align="center"
-            fontSize="10px"
-            fontFamily="inherit"
-            color="text.secondary"
-          >
-            {branchDetails?.address?.split("\n").map((l, i) => (
-              <span key={i}>
-                {l}
-                <br />
-              </span>
-            ))}
-            {branchDetails?.email}
-            <br />
-            Tel: {branchDetails?.phone}
-            {/* TODO: Display TIN Number after EFRIS integration */}
-            {/* TIN: {receipt.tin} */}
-          </Typography>
-
-          <Divider sx={{ my: 1, borderStyle: "dashed" }} />
-
-          {receipt.customerName && (
-            <Box display="flex" justifyContent="space-between">
-              <Typography fontSize="inherit" fontFamily="inherit">
-                Customer
-              </Typography>
-              <Typography fontSize="inherit" fontFamily="inherit">
-                {receipt.customerName}
-              </Typography>
-            </Box>
-          )}
-          <Box display="flex" justifyContent="space-between">
-            <Typography fontSize="inherit" fontFamily="inherit">
-              Teller
-            </Typography>
-            <Typography fontSize="inherit" fontFamily="inherit">
-              {receipt.tellerName}
-            </Typography>
-          </Box>
-
-          <Divider sx={{ my: 1, borderStyle: "dashed" }} />
-
-          {receipt.lines.map((l, i) => (
-            <Box
-              key={i}
-              display="flex"
-              justifyContent="space-between"
-              mb={0.25}
-            >
-              <Box>
-                <Typography
-                  fontSize="inherit"
-                  fontFamily="inherit"
-                  fontWeight={600}
-                  lineHeight={1.3}
-                >
-                  {l.name}
-                </Typography>
-                <Typography
-                  fontSize="10px"
-                  fontFamily="inherit"
-                  color="text.secondary"
-                >
-                  {l.qty} × {l.unitName} @ {formatUGX(l.unitPrice)}
-                </Typography>
-              </Box>
-              <Typography
-                fontSize="inherit"
-                fontFamily="inherit"
-                fontWeight={600}
-                ml={1}
-                whiteSpace="nowrap"
-              >
-                {formatUGX(l.lineTotal)}
-              </Typography>
-            </Box>
-          ))}
-
-          <Divider sx={{ my: 1, borderStyle: "dashed" }} />
-
-          <Box display="flex" justifyContent="space-between">
-            <Typography
-              fontSize="inherit"
-              fontFamily="inherit"
-              color="text.secondary"
-            >
-              Excl. VAT
-            </Typography>
-            <Typography fontSize="inherit" fontFamily="inherit">
-              {formatUGX(receipt.subtotalBeforeVat)}
-            </Typography>
-          </Box>
-          <Box display="flex" justifyContent="space-between">
-            <Typography
-              fontSize="inherit"
-              fontFamily="inherit"
-              color="text.secondary"
-            >
-              VAT (18%)
-            </Typography>
-            <Typography fontSize="inherit" fontFamily="inherit">
-              {formatUGX(receipt.totalVat)}
-            </Typography>
-          </Box>
-          <Box display="flex" justifyContent="space-between" mt={0.5}>
-            <Typography fontSize="13px" fontFamily="inherit" fontWeight={700}>
-              TOTAL
-            </Typography>
-            <Typography
-              fontSize="13px"
-              fontFamily="inherit"
-              fontWeight={700}
-              color="primary.main"
-            >
-              {formatUGX(receipt.grandTotal)}
-            </Typography>
-          </Box>
-
-          <Divider sx={{ my: 1, borderStyle: "dashed" }} />
-
-          {receipt.payments.map((p, i) => (
-            <Box key={i} display="flex" justifyContent="space-between">
-              <Typography fontSize="inherit" fontFamily="inherit">
-                {p.label}
-              </Typography>
-              <Typography fontSize="inherit" fontFamily="inherit">
-                {formatUGX(p.amount)}
-              </Typography>
-            </Box>
-          ))}
-
-          {/* Highlighted Cash Received & Change Section */}
-          <Box
-            sx={{
-              bgcolor: "rgba(46, 125, 50, 0.08)",
-              border: "1px solid rgba(46, 125, 50, 0.3)",
-              borderRadius: 0.5,
-              p: 1,
-              my: 1,
-              fontFamily: "'Courier New', monospace",
-            }}
-          >
-            <Box display="flex" justifyContent="space-between" mb={0.5}>
-              <Typography
-                fontSize="inherit"
-                fontFamily="inherit"
-                fontWeight={600}
-              >
-                Amount Received
-              </Typography>
-              <Typography
-                fontSize="inherit"
-                fontFamily="inherit"
-                fontWeight={700}
-                color="#2E7D32"
-              >
-                {formatUGX(receipt.amountTendered)}
-              </Typography>
-            </Box>
-            {receipt.change > 0 && (
-              <Box display="flex" justifyContent="space-between">
-                <Typography
-                  fontSize="inherit"
-                  fontFamily="inherit"
-                  fontWeight={600}
-                >
-                  Change
-                </Typography>
-                <Typography
-                  fontSize="inherit"
-                  fontFamily="inherit"
-                  fontWeight={700}
-                  color="#2E7D32"
-                >
-                  {formatUGX(receipt.change)}
-                </Typography>
-              </Box>
-            )}
-          </Box>
-
-          <Divider sx={{ my: 1, borderStyle: "dashed" }} />
-          <Typography
-            align="center"
-            fontSize="10px"
-            fontFamily="inherit"
-            color="text.secondary"
-          >
-            Thank you for shopping at {branchDetails?.name ?? "INFRA MEDIK"}!
-          </Typography>
-        </Box>
+        <ReceiptPreview receipt={receipt} branch={branchDetails} />
+        <PrintStatusIndicator
+          status={status}
+          transport={transport}
+          canPrintSilently={canPrintSilently}
+        />
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-        <Button
-          variant="outlined"
-          startIcon={<PrintIcon />}
-          onClick={handlePrint}
-          sx={{ flex: 1 }}
-        >
-          Print
-        </Button>
-        <Button variant="contained" onClick={onNewSale} sx={{ flex: 1 }}>
-          New sale
-        </Button>
-      </DialogActions>
+      <ReceiptDialogActions status={status} onPrint={print} onNewSale={onNewSale} />
     </Dialog>
-  );
+  )
 }
