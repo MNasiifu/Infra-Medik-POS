@@ -81,6 +81,10 @@ const ExpiryReportPage = page(
   () => import("@/pages/Reports/ExpiryReportPage"),
   "ExpiryReportPage",
 );
+const PriceOverrideReportPage = page(
+  () => import("@/pages/Reports/PriceOverrideReportPage"),
+  "PriceOverrideReportPage",
+);
 const VatReportPage = page(
   () => import("@/pages/Reports/VatReportPage"),
   "VatReportPage",
@@ -457,6 +461,14 @@ export const router = createBrowserRouter([
             element: (
               <S>
                 <ExpiryReportPage />
+              </S>
+            ),
+          },
+          {
+            path: "/reports/price-overrides",
+            element: (
+              <S>
+                <PriceOverrideReportPage />
               </S>
             ),
           },

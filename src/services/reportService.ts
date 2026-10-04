@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import type { SaleType } from '@/types/database.types'
+import type { PriceOverrideReason, SaleType } from '@/types/database.types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -17,7 +17,37 @@ export interface SalesReportRow {
   vat_amount:          number
   total_amount:        number
   payment_methods:     string
+  /** Lines on this sale that were sold below catalogue price. */
+  override_count:      number
+  /** Total value given away on this sale through price adjustments. */
+  override_total:      number
   is_voided:           boolean
+}
+
+/**
+ * One adjusted cart line. FEFO can split a line across stock batches; the RPC
+ * aggregates those segments back together, so one row here is one thing the
+ * manager actually did.
+ */
+export interface PriceOverrideReportRow {
+  sale_id:            string
+  sale_number:        string
+  sale_date:          string
+  teller_name:        string | null
+  /** The admin/manager whose session authorised it. */
+  approved_by_name:   string | null
+  product_name:       string
+  generic_name:       string | null
+  unit_name:          string | null
+  quantity:           number
+  catalog_unit_price: number
+  charged_unit_price: number
+  variance_per_unit:  number
+  variance_total:     number
+  variance_pct:       number
+  reason:             PriceOverrideReason | null
+  note:               string | null
+  is_voided:          boolean
 }
 
 export interface StockValuationRow {
@@ -77,6 +107,14 @@ export interface SalesReportFilters {
   saleType?: SaleType | ''
 }
 
+export interface PriceOverrideReportFilters {
+  dateFrom:  string
+  dateTo:    string
+  branchId?: string | null
+  tellerId?: string | null
+  reason?:   PriceOverrideReason | ''
+}
+
 export interface StockValuationFilters {
   branchId?: string | null
 }
@@ -106,6 +144,20 @@ export const reportService = {
     })
     if (error) throw error
     return (data ?? []) as SalesReportRow[]
+  },
+
+  async getPriceOverrideReport(
+    f: PriceOverrideReportFilters,
+  ): Promise<PriceOverrideReportRow[]> {
+    const { data, error } = await db.rpc('get_price_override_report', {
+      p_date_from: f.dateFrom,
+      p_date_to:   f.dateTo,
+      p_branch_id: f.branchId ?? null,
+      p_teller_id: f.tellerId ?? null,
+      p_reason:    f.reason   || null,
+    })
+    if (error) throw error
+    return (data ?? []) as PriceOverrideReportRow[]
   },
 
   async getStockValuation(f: StockValuationFilters = {}): Promise<StockValuationRow[]> {

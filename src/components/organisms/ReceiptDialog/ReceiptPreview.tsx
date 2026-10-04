@@ -1,6 +1,7 @@
 import { Box } from '@mui/material'
 
 import { ReceiptDivider }      from '@/components/atoms/ReceiptDivider/ReceiptDivider'
+import { ReceiptPaper }        from '@/components/atoms/ReceiptPaper/ReceiptPaper'
 import { ReceiptRow } from '@/components/atoms/ReceiptRow/ReceiptRow'
 import { ReceiptHeader }       from '@/components/molecules/ReceiptHeader/ReceiptHeader'
 import { ReceiptLineItems }    from '@/components/molecules/ReceiptLineItems/ReceiptLineItems'
@@ -26,17 +27,7 @@ export function ReceiptPreview({ receipt, branch }: ReceiptPreviewProps) {
   const shopName = branch?.name ?? FALLBACK_NAME
 
   return (
-    <Box
-      sx={{
-        fontSize: '11px',
-        bgcolor: '#fff',
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: 1,
-        p: 1.5,
-        mt: 1,
-      }}
-    >
+    <ReceiptPaper>
       <ReceiptHeader branch={branch} />
 
       <ReceiptDivider />
@@ -56,6 +47,7 @@ export function ReceiptPreview({ receipt, branch }: ReceiptPreviewProps) {
         subtotalBeforeVat={receipt.subtotalBeforeVat}
         totalVat={receipt.totalVat}
         grandTotal={receipt.grandTotal}
+        overrideDiscount={receipt.overrideDiscount}
       />
 
       <ReceiptDivider />
@@ -80,6 +72,6 @@ export function ReceiptPreview({ receipt, branch }: ReceiptPreviewProps) {
       >
         Thank you for shopping at {shopName}!
       </Box>
-    </Box>
+    </ReceiptPaper>
   )
 }

@@ -34,6 +34,8 @@ export function usePosCheckout() {
   const customerName = useCartStore((s) => s.customerName)
   const setCustomer  = useCartStore((s) => s.setCustomer)
   const itemCount    = useCartStore((s) => s.itemCount())
+  const overrideDiscount    = useCartStore((s) => s.totalOverrideDiscount())
+  const overriddenLineCount = useCartStore((s) => s.overriddenLineCount())
 
   const { profile }       = useAuthStore((s) => s)
   const { branchDetails } = useAuth()
@@ -77,7 +79,7 @@ export function usePosCheckout() {
 
       setReceipt(buildReceipt({
         result, lines, payments, customerName, tellerName, grandTotal, amountTendered,
-        efrisVerificationCode, efrisQrData,
+        overrideDiscount, efrisVerificationCode, efrisQrData,
       }))
       setReceiptOpen(true)
       setStep('cart')
@@ -85,7 +87,10 @@ export function usePosCheckout() {
     } catch {
       // error already shown by useCompleteSale
     }
-  }, [completeSale, submitEfris, customerId, customerName, grandTotal, lines, tellerName])
+  }, [
+    completeSale, submitEfris, customerId, customerName,
+    grandTotal, lines, tellerName, overrideDiscount,
+  ])
 
   // Drops the receipt so the next sale starts from a clean dialog.
   const handleNewSale = useCallback(() => {
@@ -110,6 +115,8 @@ export function usePosCheckout() {
     lines,
     itemCount,
     grandTotal,
+    overrideDiscount,
+    overriddenLineCount,
     hasItems: lines.length > 0,
     customerName,
     setCustomer,

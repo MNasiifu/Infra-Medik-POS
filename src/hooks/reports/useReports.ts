@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   reportService,
   type SalesReportFilters,
+  type PriceOverrideReportFilters,
   type StockValuationFilters,
   type ExpiryReportFilters,
   type VatReportFilters,
@@ -13,6 +14,18 @@ export function useSalesReport(filters: SalesReportFilters, enabled: boolean) {
   return useQuery({
     queryKey:  ['report-sales', filters],
     queryFn:   () => reportService.getSalesReport(filters),
+    enabled,
+    staleTime: 0,
+  })
+}
+
+export function usePriceOverrideReport(
+  filters: PriceOverrideReportFilters,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey:  ['report-price-overrides', filters],
+    queryFn:   () => reportService.getPriceOverrideReport(filters),
     enabled,
     staleTime: 0,
   })

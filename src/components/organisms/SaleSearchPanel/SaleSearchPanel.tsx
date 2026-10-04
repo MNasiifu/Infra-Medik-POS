@@ -9,10 +9,13 @@ import CloseIcon        from '@mui/icons-material/Close'
 import BlockIcon        from '@mui/icons-material/Block'
 import UndoIcon         from '@mui/icons-material/Undo'
 
+import { PriceOverrideBadge } from '@/components/atoms/PriceOverrideBadge/PriceOverrideBadge'
+import { StrikethroughPrice }  from '@/components/atoms/StrikethroughPrice/StrikethroughPrice'
 import { SearchTextField }   from '@/components/molecules/SearchTextField'
 import { useSales }          from '@/hooks/sales/useSales'
 import { usePermissions }    from '@/hooks/auth/usePermissions'
 import { VoidSaleDialog }    from '@/components/organisms/VoidSaleDialog/VoidSaleDialog'
+import { formatOverrideReason } from '@/constants/priceOverride'
 import { formatUGX, formatDateTime } from '@/lib/formatters'
 import type { SaleWithDetails }   from '@/services/salesService'
 import type { SaleType }          from '@/types/database.types'
@@ -183,11 +186,37 @@ function SaleRow({ sale, canVoid, canReturn, onVoid, onReturn }: SaleRowProps) {
               {sale.sale_items.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>
-                    <Typography variant="caption" fontWeight={600}>
-                      {item.products?.name ?? '—'}
-                    </Typography>
+                    <Stack direction="row" alignItems="center" spacing={0.5} flexWrap="wrap">
+                      <Typography variant="caption" fontWeight={600}>
+                        {item.products?.name ?? '—'}
+                      </Typography>
+                      {/*
+                        Flagged here so a manager cannot void or refund a sale
+                        without seeing that its price was reduced at the till.
+                      */}
+                      {item.is_price_overridden && (
+                        <PriceOverrideBadge
+                          reasonLabel={formatOverrideReason(item.price_override_reason)}
+                          note={item.price_override_note}
+                          compact
+                        />
+                      )}
+                    </Stack>
                     <Typography variant="caption" color="text.secondary" display="block">
                       {item.product_units?.unit_name ?? 'Unit'}
+                      {item.is_price_overridden && item.catalog_unit_price_inclusive !== null && (
+                        <>
+                          {' · '}
+                          <StrikethroughPrice
+                            amount={item.catalog_unit_price_inclusive}
+                            fontSize="inherit"
+                          />
+                          {' '}
+                          <Typography component="span" variant="caption" color="warning.main" fontWeight={700}>
+                            {formatUGX(item.unit_price_inclusive)}
+                          </Typography>
+                        </>
+                      )}
                     </Typography>
                   </TableCell>
                   <TableCell align="center">

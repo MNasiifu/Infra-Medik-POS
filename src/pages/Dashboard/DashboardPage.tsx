@@ -5,6 +5,7 @@ import PercentIcon         from '@mui/icons-material/Percent'
 import WarningAmberIcon    from '@mui/icons-material/WarningAmber'
 import ErrorOutlineIcon    from '@mui/icons-material/ErrorOutline'
 import HourglassTopIcon    from '@mui/icons-material/HourglassTop'
+import SellIcon            from '@mui/icons-material/Sell'
 import { BarChart }        from '@mui/x-charts/BarChart'
 import { PieChart }        from '@mui/x-charts/PieChart'
 
@@ -62,7 +63,7 @@ function ManagerDashboard() {
     <>
       {/* Row 1: Revenue KPIs */}
       <Grid container spacing={2.5} mb={2.5}>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={3}>
           <StatCard
             title="Today's Revenue"
             value={isLoading ? '—' : formatUGX(kpis!.today_revenue)}
@@ -72,7 +73,7 @@ function ManagerDashboard() {
             loading={isLoading}
           />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={3}>
           <StatCard
             title="Transactions"
             value={isLoading ? '—' : kpis!.today_transactions}
@@ -83,7 +84,7 @@ function ManagerDashboard() {
             loading={isLoading}
           />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={3}>
           <StatCard
             title="VAT Collected"
             value={isLoading ? '—' : formatUGX(kpis!.today_vat)}
@@ -92,6 +93,29 @@ function ManagerDashboard() {
             iconBg="info.50"
             iconColor="info.main"
             loading={isLoading}
+          />
+        </Grid>
+        {/*
+          Early-warning tile for till price adjustments. Shown every day, not
+          only when non-zero, so an unusual figure stands out against the days
+          it reads nothing.
+        */}
+        <Grid item xs={12} sm={6} md={3}>
+          <StatCard
+            title="Price Adjustments"
+            value={isLoading ? '—' : formatUGX(kpis!.today_override_total)}
+            subtitle={
+              isLoading
+                ? undefined
+                : `${kpis!.today_override_count} ${
+                    kpis!.today_override_count === 1 ? 'sale' : 'sales'
+                  } today`
+            }
+            icon={<SellIcon />}
+            iconBg="warning.50"
+            iconColor="warning.main"
+            loading={isLoading}
+            onClick={() => navigate('/reports/price-overrides')}
           />
         </Grid>
       </Grid>

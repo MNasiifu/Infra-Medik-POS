@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { ProductSearchResult } from '@/types/database.types'
+import type { PriceOverrideReason, ProductSearchResult } from '@/types/database.types'
 import { computeLineTotal } from '@/lib/vat'
 
 export interface CartLine {
@@ -17,6 +17,22 @@ export interface CartLine {
   lineTotalBeforeVat: number
   lineVat: number
   isVatExempt: boolean
+
+  /**
+   * The catalogue price this line was added at. Never mutated — it is what the
+   * receipt strikes through and what complete_sale validates the charged price
+   * against, so the product's own price stays untouched.
+   */
+  catalogUnitPrice: number
+  isPriceOverridden: boolean
+  overrideReason: PriceOverrideReason | null
+  overrideNote: string | null
+}
+
+export interface PriceOverrideInput {
+  newPrice: number
+  reason: PriceOverrideReason
+  note?: string | null
 }
 
 interface CartState {
@@ -30,11 +46,18 @@ interface CartState {
   setCustomer: (id: string | null, name: string | null) => void
   clearCart: () => void
 
+  // Price overrides
+  overrideLinePrice: (productId: string, unitId: string, input: PriceOverrideInput) => void
+  resetLinePrice: (productId: string, unitId: string) => void
+
   // Totals
   subtotalBeforeVat: () => number
   totalVat: () => number
   grandTotal: () => number
   itemCount: () => number
+  /** Value given away across the basket through price adjustments. */
+  totalOverrideDiscount: () => number
+  overriddenLineCount: () => number
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
@@ -44,14 +67,17 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   addProduct: (product, qty = 1) => {
     set((s) => {
-      const existing = s.lines.find(
+      const alreadyInCart = s.lines.some(
         (l) => l.productId === product.product_id && l.unitId === product.unit_id
       )
-      if (existing) {
+      // Re-scanning an adjusted line keeps the adjusted price — the manager
+      // set it for this sale, so adding a second pack should not silently
+      // bounce the line back to catalogue.
+      if (alreadyInCart) {
         return {
           lines: s.lines.map((l) =>
             l.productId === product.product_id && l.unitId === product.unit_id
-              ? buildLine({ ...l, quantity: l.quantity + qty }, product.selling_price, product.is_vat_exempt)
+              ? buildLine({ ...l, quantity: l.quantity + qty })
               : l
           ),
         }
@@ -66,6 +92,10 @@ export const useCartStore = create<CartState>((set, get) => ({
         quantity:    qty,
         isVatExempt: product.is_vat_exempt,
         unitPriceInclusive: product.selling_price,
+        catalogUnitPrice:   product.selling_price,
+        isPriceOverridden:  false,
+        overrideReason:     null,
+        overrideNote:       null,
         ...computeLineTotal(product.selling_price, qty, product.is_vat_exempt),
       }
       return { lines: [...s.lines, newLine] }
@@ -78,10 +108,11 @@ export const useCartStore = create<CartState>((set, get) => ({
       return
     }
     set((s) => ({
-      lines: s.lines.map((l) => {
-        if (l.productId !== productId || l.unitId !== unitId) return l
-        return buildLine({ ...l, quantity: qty }, l.unitPriceInclusive, l.isVatExempt)
-      }),
+      lines: s.lines.map((l) =>
+        l.productId === productId && l.unitId === unitId
+          ? buildLine({ ...l, quantity: qty })
+          : l
+      ),
     }))
   },
 
@@ -91,17 +122,62 @@ export const useCartStore = create<CartState>((set, get) => ({
   setCustomer: (id, name) => set({ customerId: id, customerName: name }),
   clearCart: () => set({ lines: [], customerId: null, customerName: null }),
 
+  overrideLinePrice: (productId, unitId, { newPrice, reason, note }) =>
+    set((s) => ({
+      lines: s.lines.map((l) =>
+        l.productId === productId && l.unitId === unitId
+          ? buildLine({
+              ...l,
+              unitPriceInclusive: newPrice,
+              isPriceOverridden:  newPrice !== l.catalogUnitPrice,
+              overrideReason:     newPrice !== l.catalogUnitPrice ? reason : null,
+              overrideNote:       newPrice !== l.catalogUnitPrice ? (note ?? null) : null,
+            })
+          : l
+      ),
+    })),
+
+  resetLinePrice: (productId, unitId) =>
+    set((s) => ({
+      lines: s.lines.map((l) =>
+        l.productId === productId && l.unitId === unitId
+          ? buildLine({
+              ...l,
+              unitPriceInclusive: l.catalogUnitPrice,
+              isPriceOverridden:  false,
+              overrideReason:     null,
+              overrideNote:       null,
+            })
+          : l
+      ),
+    })),
+
   subtotalBeforeVat: () => get().lines.reduce((sum, l) => sum + l.lineTotalBeforeVat, 0),
   totalVat: () => get().lines.reduce((sum, l) => sum + l.lineVat, 0),
   grandTotal: () => get().lines.reduce((sum, l) => sum + l.lineTotal, 0),
   itemCount: () => get().lines.reduce((sum, l) => sum + l.quantity, 0),
+
+  totalOverrideDiscount: () =>
+    get().lines.reduce(
+      (sum, l) =>
+        l.isPriceOverridden
+          ? sum + (l.catalogUnitPrice - l.unitPriceInclusive) * l.quantity
+          : sum,
+      0
+    ),
+
+  overriddenLineCount: () => get().lines.filter((l) => l.isPriceOverridden).length,
 }))
 
-function buildLine(
-  l: CartLine,
-  unitPriceInclusive: number,
-  isVatExempt: boolean
-): CartLine {
-  const totals = computeLineTotal(unitPriceInclusive, l.quantity, isVatExempt)
-  return { ...l, unitPriceInclusive, isVatExempt, ...totals }
+/**
+ * Recomputes the derived money fields from whatever quantity and unit price
+ * the line now carries. Because prices are VAT-inclusive, lowering the price
+ * re-splits the VAT automatically — the VAT charged always matches the amount
+ * the customer actually paid.
+ */
+function buildLine(l: CartLine): CartLine {
+  return {
+    ...l,
+    ...computeLineTotal(l.unitPriceInclusive, l.quantity, l.isVatExempt),
+  }
 }

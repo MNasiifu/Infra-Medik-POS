@@ -25,6 +25,7 @@ export function POSPage() {
   const {
     step, setStep,
     lines, itemCount, grandTotal, hasItems,
+    overrideDiscount, overriddenLineCount,
     customerName, setCustomer, handleCustomerChange,
     isSubmitting, handlePaymentConfirm,
     receipt, receiptOpen, branchDetails, closeReceipt, handleNewSale,
@@ -66,6 +67,8 @@ export function POSPage() {
             <CartSummaryPanel
               itemCount={itemCount}
               grandTotal={grandTotal}
+              overrideDiscount={overrideDiscount}
+              overriddenLineCount={overriddenLineCount}
               customerName={customerName}
               onCustomerChange={handleCustomerChange}
               onProceed={() => setStep('payment')}

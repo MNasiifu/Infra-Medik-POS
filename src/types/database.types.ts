@@ -72,6 +72,20 @@ export type ReturnType = "restock" | "writeoff";
 export type ReturnStatus = "pending" | "approved" | "completed" | "rejected";
 export type EfrisStatus = "pending" | "submitted" | "failed" | "not_applicable";
 export type ReconciliationStatus = "open" | "submitted" | "approved";
+
+/**
+ * Reason codes for a till price adjustment. Mirrors the
+ * `price_override_reason` Postgres enum — keep the two in step.
+ */
+export type PriceOverrideReason =
+  | "near_expiry"
+  | "damaged_packaging"
+  | "price_match"
+  | "bulk_purchase"
+  | "staff_goodwill"
+  | "manager_discretion"
+  | "director_discretion";
+
 export type AuditAction =
   | "create"
   | "update"
@@ -84,7 +98,8 @@ export type AuditAction =
   | "delete_user"
   | "change_role"
   | "close_reconciliation"
-  | "complete_stock_take";
+  | "complete_stock_take"
+  | "price_override";
 
 // ─── Row Types ────────────────────────────────────────────────
 export interface Branch {
@@ -385,6 +400,21 @@ export interface SaleItem {
   line_vat: number;
   line_total: number;
   is_vat_exempt: boolean;
+
+  /**
+   * The catalogue price as it stood when the sale was rung up. Equal to
+   * `unit_price_inclusive` unless the price was adjusted at the till, so a
+   * later catalogue change can never rewrite history.
+   */
+  catalog_unit_price_inclusive: number | null;
+  is_price_overridden: boolean;
+  price_override_reason: PriceOverrideReason | null;
+  price_override_note: string | null;
+  /** The admin/manager who authorised it — not necessarily the teller. */
+  price_overridden_by: string | null;
+  /** Generated: (catalogue − charged) × quantity, or 0 when not adjusted. */
+  price_override_discount: number;
+
   created_at: string;
 }
 
@@ -510,12 +540,18 @@ export interface CompleteSaleResult {
   sale_number: string;
   total_amount: number;
   vat_amount: number;
+  /** Lines sold below catalogue price, as counted by the server. */
+  override_count: number;
+  /** Total value given away through price adjustments on this sale. */
+  override_total: number;
 }
 
 export interface DashboardKPIs {
   today_revenue: number;
   today_transactions: number;
   today_vat: number;
+  today_override_total: number;
+  today_override_count: number;
   low_stock_count: number;
   out_of_stock_count: number;
   expiring_soon_count: number;
@@ -821,7 +857,7 @@ export type Database = {
         Returns: void;
       };
       search_products: {
-        Args: { p_query: string; p_branch_id?: string };
+        Args: { p_query: string; p_branch_id?: string; p_limit?: number };
         Returns: ProductSearchResult[];
       };
       get_product_by_barcode: {
@@ -829,6 +865,16 @@ export type Database = {
         Returns: Json;
       };
       get_current_vat_rate: { Args: Record<string, never>; Returns: number };
+      get_price_override_report: {
+        Args: {
+          p_date_from: string;
+          p_date_to: string;
+          p_branch_id?: string | null;
+          p_teller_id?: string | null;
+          p_reason?: string | null;
+        };
+        Returns: Json;
+      };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       is_admin_or_manager: { Args: Record<string, never>; Returns: boolean };
       get_user_role: { Args: Record<string, never>; Returns: UserRole };
@@ -851,6 +897,7 @@ export type Database = {
       efris_status: EfrisStatus;
       reconciliation_status: ReconciliationStatus;
       audit_action: AuditAction;
+      price_override_reason: PriceOverrideReason;
     };
   };
 };

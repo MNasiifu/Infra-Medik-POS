@@ -206,6 +206,38 @@ export function SalesReportPage() {
         ),
       },
       {
+        field: "override_total",
+        headerName: "Price adj.",
+        width: 120,
+        align: "right",
+        headerAlign: "right",
+        renderCell: ({ value, row }: GridRenderCellParams<SalesReportRow>) => {
+          const amount = (value as number) ?? 0;
+          if (amount <= 0) {
+            return (
+              <Typography variant="body2" color="text.disabled">
+                —
+              </Typography>
+            );
+          }
+          return (
+            <Box py={0.5} textAlign="right">
+              <Typography
+                variant="body2"
+                fontWeight={700}
+                fontFamily="monospace"
+                color="warning.main"
+              >
+                − {formatUGX(amount)}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {row.override_count} {row.override_count === 1 ? "line" : "lines"}
+              </Typography>
+            </Box>
+          );
+        },
+      },
+      {
         field: "payment_methods",
         headerName: "Payment",
         width: 160,
@@ -227,6 +259,11 @@ export function SalesReportPage() {
     .reduce((s, r) => s + r.vat_amount, 0);
   const voidedCount = rows.filter((r) => r.is_voided).length;
   const actualAmount = totalRevenue - totalVat;
+  // Value given away at the till. Voided sales are excluded for the same
+  // reason they are excluded from revenue — nothing was actually sold.
+  const totalOverrides = rows
+    .filter((r) => !r.is_voided)
+    .reduce((s, r) => s + (r.override_total ?? 0), 0);
 
   const handleExportExcel = async () => {
     await downloadExcel(
@@ -246,6 +283,13 @@ export function SalesReportPage() {
         },
         { header: "VAT (18%)", key: "vat_amount", width: 14, numFmt: "#,##0" },
         { header: "Total", key: "total_amount", width: 16, numFmt: "#,##0" },
+        {
+          header: "Price Adj.",
+          key: "override_total",
+          width: 14,
+          numFmt: "#,##0",
+        },
+        { header: "Adj. Lines", key: "override_count", width: 12 },
         { header: "Payment", key: "payment_methods", width: 22 },
         { header: "Voided", key: "is_voided", width: 10 },
       ],
@@ -269,6 +313,7 @@ export function SalesReportPage() {
         { label: "Total Revenue", value: formatUGX(totalRevenue) },
         { label: "VAT Collected", value: formatUGX(totalVat) },
         { label: "Transactions", value: String(rows.length - voidedCount) },
+        { label: "Price Adjustments", value: formatUGX(totalOverrides) },
         { label: "Voided", value: String(voidedCount) },
       ],
       columns: [
@@ -298,6 +343,12 @@ export function SalesReportPage() {
           key: "total_amount",
           align: "right",
           render: (v) => formatUGX(v as number),
+        },
+        {
+          header: "Price Adj.",
+          key: "override_total",
+          align: "right",
+          render: (v) => ((v as number) > 0 ? `- ${formatUGX(v as number)}` : "—"),
         },
         { header: "Payment", key: "payment_methods" },
         {
@@ -458,7 +509,14 @@ export function SalesReportPage() {
 
       {/* Summary row */}
       {rows.length > 0 && enabled && (
-        <Stack direction="row" spacing={3} mb={2} px={0.5}>
+        <Stack
+          direction="row"
+          spacing={3}
+          rowGap={1.5}
+          flexWrap="wrap"
+          mb={2}
+          px={0.5}
+        >
           <Box>
             <Typography variant="caption" color="text.secondary">
               Total revenue (VAT INCLUSIVE)
@@ -503,6 +561,21 @@ export function SalesReportPage() {
               {rows.length - voidedCount}
             </Typography>
           </Box>
+          {totalOverrides > 0 && (
+            <Box>
+              <Typography variant="caption" color="text.secondary">
+                Price adjustments
+              </Typography>
+              <Typography
+                variant="subtitle1"
+                fontWeight={700}
+                fontFamily="monospace"
+                color="warning.main"
+              >
+                − {formatUGX(totalOverrides)}
+              </Typography>
+            </Box>
+          )}
           {voidedCount > 0 && (
             <Box>
               <Typography variant="caption" color="text.secondary">

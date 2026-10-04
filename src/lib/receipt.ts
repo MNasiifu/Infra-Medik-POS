@@ -2,6 +2,7 @@ import type { CartLine } from "@/store/cartStore";
 import type { CompleteSaleResult, PaymentMethod } from "@/types/database.types";
 import type { PaymentEntry } from "@/hooks/pos/useCompleteSale";
 import { formatUGX } from "./formatters";
+import { formatOverrideReason } from "@/constants/priceOverride";
 
 export interface ReceiptData {
   // Shop
@@ -26,12 +27,22 @@ export interface ReceiptData {
     unitPrice: number;
     lineTotal: number;
     isVatExempt: boolean;
+    /** Catalogue price at the time of sale — struck through when adjusted. */
+    catalogUnitPrice: number;
+    isPriceOverridden: boolean;
+    overrideReasonLabel: string | null;
   }>;
 
   // Totals
   subtotalBeforeVat: number;
   totalVat: number;
   grandTotal: number;
+  /**
+   * Total knocked off through till price adjustments. Printed as its own line
+   * so the customer can see what they were given, and so the slip reconciles
+   * against the catalogue prices shown beside each item.
+   */
+  overrideDiscount: number;
 
   // Payments
   payments: Array<{ method: PaymentMethod; amount: number; label: string }>;
@@ -57,6 +68,7 @@ export function buildReceipt({
   tellerName,
   grandTotal,
   amountTendered,
+  overrideDiscount = 0,
   efrisVerificationCode = null,
   efrisQrData = null,
 }: {
@@ -66,6 +78,7 @@ export function buildReceipt({
   customerName: string | null;
   tellerName: string;
   grandTotal: number;
+  overrideDiscount?: number;
   efrisVerificationCode?: string | null;
   efrisQrData?: string | null;
   amountTendered: number;
@@ -97,11 +110,17 @@ export function buildReceipt({
       unitPrice: l.unitPriceInclusive,
       lineTotal: l.lineTotal,
       isVatExempt: l.isVatExempt,
+      catalogUnitPrice: l.catalogUnitPrice,
+      isPriceOverridden: l.isPriceOverridden,
+      overrideReasonLabel: l.isPriceOverridden
+        ? formatOverrideReason(l.overrideReason)
+        : null,
     })),
 
     subtotalBeforeVat: result.total_amount - result.vat_amount,
     totalVat: result.vat_amount,
     grandTotal: result.total_amount,
+    overrideDiscount,
 
     payments: payments.map((p) => ({
       method: p.method,
@@ -116,19 +135,50 @@ export function buildReceipt({
   };
 }
 
+/**
+ * Type scale for the printed slip, in px.
+ *
+ * Thermal heads (203dpi) burn thin strokes unevenly, so the printed receipt is
+ * deliberately larger and heavier than the on-screen preview: every size below
+ * is set against an 80mm roll (~302px at 96dpi) so that an amount column of
+ * "USh 1,000,000" still shares a line with its label.
+ */
+const PRINT_TYPE = {
+  base: 14,
+  shopName: 20,
+  grandTotal: 17,
+  cashRow: 15,
+  note: 12,
+} as const;
+
+/**
+ * Everything on the slip prints as solid black on bare paper. Thermal printing
+ * is monochrome, so greys and tinted panels dither into a faint stipple — the
+ * exact failure mode that made the old EFRIS and cash lines hard to read.
+ */
+const PRINT_INK = "#000";
+
 // Build an 80mm HTML receipt for browser print / QZ Tray HTML print
 export function receiptToHtml(r: ReceiptData): string {
-  const divider =
-    '<hr style="border:none;border-top:1px dashed #000;margin:4px 0">';
+  const divider = `<hr style="border:none;border-top:1px solid ${PRINT_INK};margin:5px 0">`;
 
+  // An adjusted line prints the catalogue price struck through next to what was
+  // charged, so the slip itself is the customer's evidence of the adjustment.
   const lineRows = r.lines
-    .map(
-      (l) =>
-        `<tr>
-          <td style="padding:1px 0">${l.name}<br><small>${l.qty} × ${l.unitName}</small></td>
-          <td style="text-align:right;white-space:nowrap;padding:1px 0">${formatUGX(l.lineTotal)}</td>
-        </tr>`,
-    )
+    .map((l) => {
+      const priceDetail = l.isPriceOverridden
+        ? `<s>${formatUGX(l.catalogUnitPrice)}</s> ${formatUGX(l.unitPrice)}`
+        : formatUGX(l.unitPrice);
+
+      const reasonNote = l.overrideReasonLabel
+        ? `<br><span class="note">Price adj: ${l.overrideReasonLabel}</span>`
+        : "";
+
+      return `<tr>
+          <td style="padding:2px 0">${l.name}<br><span class="note">${l.qty} × ${l.unitName} @ ${priceDetail}</span>${reasonNote}</td>
+          <td style="text-align:right;white-space:nowrap;padding:2px 0">${formatUGX(l.lineTotal)}</td>
+        </tr>`;
+    })
     .join("");
 
   const paymentRows = r.payments
@@ -148,30 +198,43 @@ export function receiptToHtml(r: ReceiptData): string {
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: 'Courier New', monospace;
-    font-size: 11px;
+    /* A heavy sans-serif lays down far more toner-equivalent heat per glyph
+       than Courier, which is what makes the print legible on 80mm paper. */
+    font-family: Arial, Helvetica, 'Liberation Sans', sans-serif;
+    font-size: ${PRINT_TYPE.base}px;
+    font-weight: 700;
+    line-height: 1.3;
     width: 80mm;
     padding: 6px;
-    color: #000;
+    color: ${PRINT_INK};
+    /* Disable sub-pixel smoothing: grey anti-alias fringes print as speckle. */
+    -webkit-font-smoothing: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  h2 { font-size: 14px; text-align: center; letter-spacing: 2px; }
+  h2 {
+    font-size: ${PRINT_TYPE.shopName}px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 1px;
+  }
   .center { text-align: center; }
+  .note { font-size: ${PRINT_TYPE.note}px; font-weight: 700; }
   table { width: 100%; border-collapse: collapse; }
-  .total-row td { font-weight: bold; }
-  .grand-row td { font-size: 13px; font-weight: bold; }
-  .cash-section { 
-    border: 1px solid #2E7D32; 
-    padding: 6px; 
-    margin: 4px 0;
-    background-color: #f0f7f0;
-    border-radius: 2px;
+  th, td { font-weight: 700; vertical-align: top; }
+  .grand-row td { font-size: ${PRINT_TYPE.grandTotal}px; }
+  .cash-section {
+    border: 2px solid ${PRINT_INK};
+    padding: 6px;
+    margin: 5px 0;
   }
-  .cash-row { 
-    display: flex; 
-    justify-content: space-between; 
-    font-weight: bold;
+  .cash-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: ${PRINT_TYPE.cashRow}px;
     margin: 2px 0;
-    color: #2E7D32;
+    color: ${PRINT_INK};
   }
   @media print {
     @page { margin: 0; size: 80mm auto; }
@@ -181,8 +244,8 @@ export function receiptToHtml(r: ReceiptData): string {
 </head>
 <body>
   <h2>${r.shopName}</h2>
-  <div class="center" style="font-size:10px;margin:2px 0">${r.shopAddress.replace("\n", "<br>")}</div>
-  <div class="center" style="font-size:10px">Tel: ${r.shopPhone} | TIN: ${r.tin}</div>
+  <div class="center note" style="margin:3px 0">${r.shopAddress.replace("\n", "<br>")}</div>
+  <div class="center note">Tel: ${r.shopPhone} | TIN: ${r.tin}</div>
   ${divider}
   <table>
     <tr><td>Receipt #</td><td style="text-align:right">${r.saleNumber}</td></tr>
@@ -199,6 +262,11 @@ export function receiptToHtml(r: ReceiptData): string {
   <table>
     <tr><td>Sub-total (excl. VAT)</td><td style="text-align:right">${formatUGX(r.subtotalBeforeVat)}</td></tr>
     <tr><td>VAT (18%)</td><td style="text-align:right">${formatUGX(r.totalVat)}</td></tr>
+    ${
+      r.overrideDiscount > 0
+        ? `<tr><td>Price adjustment</td><td style="text-align:right">- ${formatUGX(r.overrideDiscount)}</td></tr>`
+        : ""
+    }
     <tr class="grand-row"><td>TOTAL</td><td style="text-align:right">${formatUGX(r.grandTotal)}</td></tr>
   </table>
   ${divider}
@@ -223,16 +291,16 @@ export function receiptToHtml(r: ReceiptData): string {
   ${divider}
   ${
     r.efrisVerificationCode
-      ? `<div class="center" style="margin-top:4px;font-size:9px">
-        <strong>EFRIS VERIFIED — URA</strong><br>
+      ? `<div class="center note" style="margin-top:5px">
+        EFRIS VERIFIED — URA<br>
         Code: ${r.efrisVerificationCode}
       </div>`
-      : `<div class="center" style="margin-top:4px;font-size:9px;color:#888">
+      : `<div class="center note" style="margin-top:5px">
         EFRIS: Pending URA verification
       </div>`
   }
   ${divider}
-  <div class="center" style="margin-top:6px;font-size:10px">
+  <div class="center note" style="margin-top:6px">
     Thank you for your purchase!<br>
     Goods once sold cannot be returned<br>
     without a valid receipt.

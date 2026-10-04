@@ -6,6 +6,7 @@ import ReceiptLongIcon     from '@mui/icons-material/ReceiptLong'
 import InventoryIcon       from '@mui/icons-material/Inventory'
 import HourglassTopIcon    from '@mui/icons-material/HourglassTop'
 import AccountBalanceIcon  from '@mui/icons-material/AccountBalance'
+import SellIcon             from '@mui/icons-material/Sell'
 
 import { DashboardTemplate } from '@/components/templates/DashboardTemplate/DashboardTemplate'
 
@@ -35,6 +36,14 @@ const REPORTS = [
     path:        '/reports/expiry',
   },
   {
+    title:       'Price Overrides',
+    description: 'Every till price adjustment with its reason and the manager who authorised it.',
+    icon:        <SellIcon sx={{ fontSize: 36 }} />,
+    color:       'warning.main',
+    bg:          'warning.50',
+    path:        '/reports/price-overrides',
+  },
+  {
     title:       'VAT Report',
     description: 'Total VAT collected with daily breakdown — ready for URA filing.',
     icon:        <AccountBalanceIcon sx={{ fontSize: 36 }} />,
@@ -58,7 +67,7 @@ export function ReportsPage() {
 
       <Grid container spacing={2.5}>
         {REPORTS.map((r) => (
-          <Grid item xs={12} sm={6} md={3} key={r.path}>
+          <Grid item xs={12} sm={6} md={4} lg={3} key={r.path}>
             <Card
               sx={{ height: '100%', border: '1px solid', borderColor: 'divider' }}
               elevation={0}

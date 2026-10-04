@@ -1,11 +1,15 @@
 import { Box, Button, Divider, Stack, Typography } from '@mui/material'
 
 import { CustomerSearchAutocomplete } from '@/components/molecules/CustomerSearchAutocomplete/CustomerSearchAutocomplete'
+import { formatUGX }                  from '@/lib/formatters'
 import type { Customer }              from '@/types/database.types'
 
 interface CartSummaryPanelProps {
   itemCount: number
   grandTotal: number
+  /** Value given away through till price adjustments; 0 hides the row. */
+  overrideDiscount: number
+  overriddenLineCount: number
   customerName: string | null
   onCustomerChange: (customer: Customer | null) => void
   onProceed: () => void
@@ -20,6 +24,8 @@ interface CartSummaryPanelProps {
 export function CartSummaryPanel({
   itemCount,
   grandTotal,
+  overrideDiscount,
+  overriddenLineCount,
   customerName,
   onCustomerChange,
   onProceed,
@@ -66,6 +72,17 @@ export function CartSummaryPanel({
               {itemCount}
             </Typography>
           </Box>
+          {overrideDiscount > 0 && (
+            <Box display="flex" justifyContent="space-between" gap={1.5}>
+              <Typography variant="body2" color="warning.main">
+                Price adjustments ({overriddenLineCount})
+              </Typography>
+              <Typography variant="body2" fontWeight={600} color="warning.main" whiteSpace="nowrap">
+                − {formatUGX(overrideDiscount)}
+              </Typography>
+            </Box>
+          )}
+
           <Box display="flex" justifyContent="space-between">
             <Typography variant="body2" color="text.secondary">
               Grand total
