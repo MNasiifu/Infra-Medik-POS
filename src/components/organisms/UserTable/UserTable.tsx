@@ -12,13 +12,19 @@ import AddIcon           from '@mui/icons-material/Add'
 import ToggleOnIcon      from '@mui/icons-material/ToggleOn'
 import ToggleOffIcon     from '@mui/icons-material/ToggleOff'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
+import LockResetIcon     from '@mui/icons-material/LockReset'
 
 import { useAuth }                             from '@/hooks/auth/useAuth'
 import { useUsers }                            from '@/hooks/users/useUsers'
-import { useToggleUserActive, useDeleteUser }  from '@/hooks/users/useUserMutations'
+import {
+  useToggleUserActive,
+  useDeleteUser,
+  useRequestPasswordReset,
+}                                              from '@/hooks/users/useUserMutations'
 import { UserForm, CredentialsDialog }         from '@/components/organisms/UserForm/UserForm'
 import { ToggleUserModal }                     from '@/components/organisms/UserTable/ToggleUserModal'
 import { DeleteUserModal }                     from '@/components/organisms/UserTable/DeleteUserModal'
+import { ResetPasswordModal }                  from '@/components/organisms/UserTable/ResetPasswordModal'
 import { formatDate, formatDateTime }        from '@/lib/formatters'
 import type { UserWithBranch }               from '@/services/userService'
 import type { CreateUserResult }             from '@/services/userService'
@@ -50,6 +56,7 @@ export function UserTable() {
   const [credentials,  setCredentials]  = useState<CreatedCredentials | null>(null)
   const [toggleTarget, setToggleTarget] = useState<UserWithBranch | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<UserWithBranch | null>(null)
+  const [resetTarget,  setResetTarget]  = useState<UserWithBranch | null>(null)
 
   const { user: currentUser } = useAuth()
   const { data: users = [], isLoading } = useUsers({
@@ -60,6 +67,7 @@ export function UserTable() {
 
   const toggleActive = useToggleUserActive()
   const deleteUser   = useDeleteUser()
+  const requestReset = useRequestPasswordReset()
 
   const columns: GridColDef<UserWithBranch>[] = useMemo(() => [
     {
@@ -134,7 +142,7 @@ export function UserTable() {
     {
       field: 'actions',
       headerName: '',
-      width: 120,
+      width: 156,
       sortable: false,
       renderCell: ({ row }: GridRenderCellParams<UserWithBranch>) => {
         const isSelf = row.id === currentUser?.id
@@ -151,6 +159,25 @@ export function UserTable() {
               >
                 <EditIcon fontSize="small" />
               </IconButton>
+            </Tooltip>
+            <Tooltip
+              title={
+                row.is_active
+                  ? 'Email a password reset link'
+                  : 'Reactivate this account before resetting its password'
+              }
+              arrow
+            >
+              <span>
+                <IconButton
+                  size="small"
+                  color="warning"
+                  disabled={!row.is_active}
+                  onClick={(e) => { e.stopPropagation(); setResetTarget(row) }}
+                >
+                  <LockResetIcon fontSize="small" />
+                </IconButton>
+              </span>
             </Tooltip>
             <Tooltip title={row.is_active ? 'Deactivate' : 'Activate'} arrow>
               <IconButton
@@ -269,6 +296,25 @@ export function UserTable() {
           )
         }}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      {/* ── Password reset confirmation modal ───────────── */}
+      <ResetPasswordModal
+        open={!!resetTarget}
+        user={resetTarget}
+        isPending={requestReset.isPending}
+        onConfirm={() => {
+          if (!resetTarget) return
+          requestReset.mutate(
+            {
+              id:       resetTarget.id,
+              email:    resetTarget.email,
+              fullName: resetTarget.full_name,
+            },
+            { onSettled: () => setResetTarget(null) },
+          )
+        }}
+        onClose={() => setResetTarget(null)}
       />
 
       {/* ── Toggle active confirmation modal ─────────────── */}

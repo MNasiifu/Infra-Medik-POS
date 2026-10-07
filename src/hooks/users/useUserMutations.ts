@@ -1,5 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { userService, type CreateUserPayload, type CreateUserResult } from '@/services/userService'
+import {
+  userService,
+  type CreateUserPayload,
+  type CreateUserResult,
+  type PasswordResetRequestResult,
+} from '@/services/userService'
 import { notify } from '@/store/notificationStore'
 import { USERS_KEY } from './useUsers'
 import type { Profile } from '@/types/database.types'
@@ -44,6 +49,34 @@ export function useDeleteUser() {
     onSuccess: () => {
       invalidate(qc)
       notify.success('Account removed successfully')
+    },
+    onError: (e) => notify.error(e.message),
+  })
+}
+
+/**
+ * Emails the user a 6-hour, single-use password reset link.
+ *
+ * Invalidates the user list because the request retires their current
+ * password — any cached row showing them as able to sign in is stale.
+ */
+export function useRequestPasswordReset() {
+  const qc = useQueryClient()
+  return useMutation<
+    PasswordResetRequestResult,
+    Error,
+    { id: string; email: string; fullName: string }
+  >({
+    mutationFn: ({ id, email }) => userService.requestPasswordReset(id, email),
+    onSuccess: (result, { email, fullName }) => {
+      invalidate(qc)
+      if (result.warning) {
+        notify.warning(result.warning)
+        return
+      }
+      notify.success(
+        `Reset link sent to ${email}. ${fullName} has 6 hours to set a new password.`,
+      )
     },
     onError: (e) => notify.error(e.message),
   })

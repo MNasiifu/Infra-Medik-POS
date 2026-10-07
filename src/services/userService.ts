@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { invokeEdgeFunction } from '@/lib/edgeFunctions'
 import type { Branch, Profile, UserRole } from '@/types/database.types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,6 +26,14 @@ export interface CreateUserResult {
   success:       boolean
   user_id:       string
   temp_password: string
+}
+
+export interface PasswordResetRequestResult {
+  success:    boolean
+  /** ISO timestamp — the link stops working at this moment (issue + 6h). */
+  expires_at: string
+  /** Set when the link was sent but the old password could not be retired. */
+  warning?:   string
 }
 
 export const userService = {
@@ -76,24 +85,35 @@ export const userService = {
   },
 
   async deleteUser(userId: string, email: string): Promise<void> {
-    const { data, error } = await supabase.functions.invoke('delete-user', {
-      body: { user_id: userId, email },
-    })
-    if (error) throw new Error(error.message)
-    if (!(data as { success?: boolean })?.success) {
-      throw new Error((data as { error?: string })?.error ?? 'Failed to remove account')
-    }
+    await invokeEdgeFunction<{ success: boolean }>(
+      'delete-user',
+      { user_id: userId, email },
+      'Failed to remove account',
+    )
   },
 
   async createUser(payload: CreateUserPayload): Promise<CreateUserResult> {
-    const { data, error } = await supabase.functions.invoke('create-user', {
-      body: payload,
-    })
-    if (error) throw new Error(error.message)
-    if (!(data as CreateUserResult)?.success) {
-      throw new Error((data as { error?: string })?.error ?? 'Failed to create user')
-    }
-    return data as CreateUserResult
+    return await invokeEdgeFunction<CreateUserResult>(
+      'create-user',
+      { ...payload },
+      'Failed to create user',
+    )
+  },
+
+  /**
+   * Admin-initiated password reset. Emails the user a single-use link that
+   * expires 6 hours after it is issued; the raw token never reaches this
+   * client. Their current password stops working once the email is away.
+   */
+  async requestPasswordReset(
+    userId: string,
+    email: string,
+  ): Promise<PasswordResetRequestResult> {
+    return await invokeEdgeFunction<PasswordResetRequestResult>(
+      'request-password-reset',
+      { user_id: userId, email },
+      'Failed to send the password reset email',
+    )
   },
 
   async getBranches(): Promise<Pick<Branch, 'id' | 'name'>[]> {

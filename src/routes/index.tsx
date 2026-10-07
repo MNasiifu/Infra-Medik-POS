@@ -24,6 +24,10 @@ const ChangePasswordPage = page(
   () => import("@/pages/ChangePassword/ChangePasswordPage"),
   "ChangePasswordPage",
 );
+const ResetPasswordPage = page(
+  () => import("@/pages/ResetPassword/ResetPasswordPage"),
+  "ResetPasswordPage",
+);
 const DashboardPage = page(
   () => import("@/pages/Dashboard/DashboardPage"),
   "DashboardPage",
@@ -186,6 +190,17 @@ export const router = createBrowserRouter([
     element: (
       <S>
         <LoginPage />
+      </S>
+    ),
+  },
+
+  // Reached from the emailed reset link. Public by necessity: the token in
+  // the query string is the only credential the visitor has.
+  {
+    path: "/reset-password",
+    element: (
+      <S>
+        <ResetPasswordPage />
       </S>
     ),
   },
